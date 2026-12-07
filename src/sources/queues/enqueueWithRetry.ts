@@ -5,6 +5,8 @@ import formatError from '../../lib/formatError';
 export const DEFAULT_MAX_ATTEMPTS = 3;
 /** Covers brief ioredis reconnects without holding tracking requests open long. */
 export const DEFAULT_RETRY_DELAY_MS = 100;
+/** Hard cap per enqueue attempt so a hung Queue.add cannot stall HTTP. */
+export const DEFAULT_ATTEMPT_TIMEOUT_MS = 2_000;
 
 const discardedCounts = new Map<string, number>();
 
@@ -17,6 +19,7 @@ export interface EnqueueWithRetryOptions {
   input: unknown;
   maxAttempts?: number;
   retryDelayMs?: number;
+  attemptTimeoutMs?: number;
   sleep?: SleepFn;
 }
 
@@ -41,6 +44,36 @@ function recordDiscard(label: string): number {
   return next;
 }
 
+function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  label: string
+): Promise<T> {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    return promise;
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return new Promise<T>((resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${timeoutMs}ms`));
+    }, timeoutMs);
+    promise.then(
+      (value) => {
+        if (timer) {
+          clearTimeout(timer);
+        }
+        resolve(value);
+      },
+      (error) => {
+        if (timer) {
+          clearTimeout(timer);
+        }
+        reject(error);
+      }
+    );
+  });
+}
+
 /**
  * Runs `enqueue` with a few short retries. On final failure, increments a
  * process-local discard counter and logs — never throws (HTTP stays fast).
@@ -52,6 +85,7 @@ export default async function enqueueWithRetry<T>(
     input,
     maxAttempts = DEFAULT_MAX_ATTEMPTS,
     retryDelayMs = DEFAULT_RETRY_DELAY_MS,
+    attemptTimeoutMs = DEFAULT_ATTEMPT_TIMEOUT_MS,
     sleep = defaultSleep,
   }: EnqueueWithRetryOptions
 ): Promise<T | undefined> {
@@ -60,7 +94,7 @@ export default async function enqueueWithRetry<T>(
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      return await enqueue();
+      return await withTimeout(enqueue(), attemptTimeoutMs, label);
     } catch (error) {
       lastError = error;
       if (attempt < attempts) {

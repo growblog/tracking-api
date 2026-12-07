@@ -2,6 +2,8 @@ import logger from './logger';
 
 /** Bound Redis cache connect so startup never hangs on an unreachable host. */
 export const REDIS_CONNECT_TIMEOUT_MS = 5_000;
+/** Bound ioredis commands so a half-open TCP socket cannot stall producers forever. */
+export const REDIS_COMMAND_TIMEOUT_MS = 2_000;
 
 export type NodeRedisConfig =
   | {
@@ -34,6 +36,7 @@ export interface BullmqConnection {
   /** Producer queues must fail fast — never wait forever while Redis is down. */
   enableOfflineQueue: false;
   maxRetriesPerRequest: number;
+  commandTimeout: number;
 }
 
 interface ResolvedRedis {
@@ -85,6 +88,7 @@ export function getBullmqConnection(
     port: resolved.port,
     enableOfflineQueue: false,
     maxRetriesPerRequest: 1,
+    commandTimeout: REDIS_COMMAND_TIMEOUT_MS,
   };
   if (resolved.username) {
     connection.username = resolved.username;

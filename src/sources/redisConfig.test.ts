@@ -10,6 +10,7 @@ import logger from './logger';
 import {
   getBullmqConnection,
   getNodeRedisConfig,
+  REDIS_COMMAND_TIMEOUT_MS,
   REDIS_CONNECT_TIMEOUT_MS,
 } from './redisConfig';
 
@@ -41,6 +42,7 @@ describe('redisConfig', () => {
       tls: {},
       enableOfflineQueue: false,
       maxRetriesPerRequest: 1,
+      commandTimeout: REDIS_COMMAND_TIMEOUT_MS,
     });
   });
 
@@ -59,6 +61,7 @@ describe('redisConfig', () => {
       port: 6379,
       enableOfflineQueue: false,
       maxRetriesPerRequest: 1,
+      commandTimeout: REDIS_COMMAND_TIMEOUT_MS,
     });
   });
 
@@ -86,6 +89,7 @@ describe('redisConfig', () => {
       tls: {},
       enableOfflineQueue: false,
       maxRetriesPerRequest: 1,
+      commandTimeout: REDIS_COMMAND_TIMEOUT_MS,
     });
   });
 
@@ -103,6 +107,7 @@ describe('redisConfig', () => {
       port: 6379,
       enableOfflineQueue: false,
       maxRetriesPerRequest: 1,
+      commandTimeout: REDIS_COMMAND_TIMEOUT_MS,
     });
   });
 
@@ -118,6 +123,7 @@ describe('redisConfig', () => {
       port: 6390,
       enableOfflineQueue: false,
       maxRetriesPerRequest: 1,
+      commandTimeout: REDIS_COMMAND_TIMEOUT_MS,
     });
   });
 
@@ -133,6 +139,7 @@ describe('redisConfig', () => {
       port: 6379,
       enableOfflineQueue: false,
       maxRetriesPerRequest: 1,
+      commandTimeout: REDIS_COMMAND_TIMEOUT_MS,
     });
     const logged = jest.mocked(logger.error).mock.calls.flat().join(' ');
     expect(logged).toContain('REDIS_URL');

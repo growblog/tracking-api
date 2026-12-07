@@ -13,6 +13,10 @@ import enqueueWithRetry, {
   resetDiscardedCounts,
 } from './enqueueWithRetry';
 
+function neverResolves(): Promise<never> {
+  return new Promise(() => undefined);
+}
+
 describe('enqueueWithRetry', () => {
   const sleep = jest.fn(async () => undefined);
 
@@ -112,5 +116,26 @@ describe('enqueueWithRetry', () => {
 
     expect(getDiscardedCount('views.pushToQueue')).toBe(1);
     expect(getDiscardedCount('clicks.pushToQueue')).toBe(1);
+  });
+
+  test('times out a hung enqueue attempt instead of holding the request open', async () => {
+    const enqueue = jest.fn(() => neverResolves());
+
+    await expect(
+      enqueueWithRetry(enqueue, {
+        label: 'views.pushToQueue',
+        input: { blogId: 'b1' },
+        maxAttempts: 2,
+        retryDelayMs: 1,
+        attemptTimeoutMs: 20,
+        sleep,
+      })
+    ).resolves.toBeUndefined();
+
+    expect(enqueue).toHaveBeenCalledTimes(2);
+    expect(getDiscardedCount('views.pushToQueue')).toBe(1);
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.stringMatching(/views\.pushToQueue discarded=1 attempts=2.*timed out after 20ms/)
+    );
   });
 });
