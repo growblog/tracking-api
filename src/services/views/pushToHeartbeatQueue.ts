@@ -1,5 +1,6 @@
 import TrackingViewHeartbeatQueue from '../../sources/queues/TrackingViewHeartbeatQueue';
 import enqueueWithRetry from '../../sources/queues/enqueueWithRetry';
+import requireEnqueueResult from '../../sources/queues/requireEnqueueResult';
 
 export default async function pushToHeartbeatQueue(input): Promise<any> {
   const item = {
@@ -12,11 +13,12 @@ export default async function pushToHeartbeatQueue(input): Promise<any> {
     removeOnComplete: true,
     removeOnFail: 2,
   };
-  return enqueueWithRetry(
+  const result = await enqueueWithRetry(
     () => TrackingViewHeartbeatQueue.add(jobId, item, options),
     {
       label: 'views.pushToHeartbeatQueue',
       input,
     }
   );
+  return requireEnqueueResult(result, 'views.pushToHeartbeatQueue');
 }

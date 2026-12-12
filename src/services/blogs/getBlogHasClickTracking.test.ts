@@ -76,6 +76,26 @@ describe('getBlogHasClickTracking', () => {
     expect(mockSetEx).not.toHaveBeenCalled();
   });
 
+  test('does not treat null firstVisit as forever trial when trialEndsAt passed', async () => {
+    mockGet.mockResolvedValue(null);
+    mockFirst
+      .mockResolvedValueOnce({ user: 'user-1', firstVisit: null })
+      .mockResolvedValueOnce({
+        trialDays: 14,
+        plan: 'plan-1',
+        trialEndsAt: '1999-01-01',
+      })
+      .mockResolvedValueOnce({ hasClicks: false });
+    mockSetEx.mockResolvedValue('OK');
+
+    await expect(getBlogHasClickTracking('blog-1')).resolves.toBe(false);
+    expect(mockSetEx).toHaveBeenCalledWith(
+      'blog:blog-1:hasClickTracking',
+      120,
+      JSON.stringify(false)
+    );
+  });
+
   test('caches click tracking for two minutes', async () => {
     mockGet.mockResolvedValue(null);
     mockFirst

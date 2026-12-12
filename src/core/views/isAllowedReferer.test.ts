@@ -1,10 +1,16 @@
 import isAllowedReferer from './isAllowedReferer';
 
 describe('isAllowedReferer', () => {
-  test('accepts the visit when Referer is missing', () => {
-    expect(isAllowedReferer('example.com', null, null)).toBe(true);
-    expect(isAllowedReferer('example.com', null, '')).toBe(true);
-    expect(isAllowedReferer('example.com', null, undefined)).toBe(true);
+  test('accepts the visit when Referer is missing and no domain is configured', () => {
+    expect(isAllowedReferer(null, null, null)).toBe(true);
+    expect(isAllowedReferer('', null, '')).toBe(true);
+    expect(isAllowedReferer(undefined, null, undefined)).toBe(true);
+  });
+
+  test('rejects when domain is configured but Referer and Origin are missing', () => {
+    expect(isAllowedReferer('example.com', null, null)).toBe(false);
+    expect(isAllowedReferer('example.com', null, '')).toBe(false);
+    expect(isAllowedReferer('example.com', null, undefined)).toBe(false);
   });
 
   test('when Referer is missing, validates Origin if present', () => {

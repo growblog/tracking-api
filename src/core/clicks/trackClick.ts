@@ -1,5 +1,10 @@
+import libIP from 'ipaddr.js';
 import turboGeoip from 'turbo-geoip-country';
 import pushToQueue from '../../services/clicks/pushToQueue';
+import getBlogFilters from '../../services/blogs/getBlogFilters';
+import getBlogForVisits from '../../services/blogs/getBlogForVisits';
+import getBlogHasClickTracking from '../../services/blogs/getBlogHasClickTracking';
+import isAllowedReferer from '../views/isAllowedReferer';
 import logger from '../../sources/logger';
 import formatError from '../../lib/formatError';
 
@@ -11,9 +16,36 @@ export default async function trackClick(
   text: string,
   image: string,
   useragent: string,
-  ip: string
+  ip: string,
+  requestOrigin: string = ''
 ): Promise<any> {
   try {
+    const [blog, hasClickTracking] = await Promise.all([
+      getBlogForVisits(blogId),
+      getBlogHasClickTracking(blogId),
+    ]);
+    if (!blog || blog.enableClient === false) {
+      return false;
+    }
+    if (!hasClickTracking) {
+      return false;
+    }
+    if (
+      !isAllowedReferer(
+        blog.domain,
+        blog.newDomain,
+        origin,
+        requestOrigin
+      )
+    ) {
+      return false;
+    }
+    const ipFilters = await getBlogFilters(blogId, blog);
+    const isPrivateIP =
+      ip && libIP.parse(ip).range() === 'private';
+    if (!isPrivateIP && ip && ipFilters.includes(ip)) {
+      return false;
+    }
     const country = ip ? turboGeoip.getCountry(ip) : null;
     const params = {
       blogId,
@@ -30,5 +62,6 @@ export default async function trackClick(
     logger.error(
       `trackClick(${blogId}, ${origin}, ${target}) ${formatError(error)}`
     );
+    throw error;
   }
 }

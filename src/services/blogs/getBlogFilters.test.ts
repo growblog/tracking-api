@@ -59,15 +59,35 @@ describe('getBlogFilters', () => {
 
   test('reads postgres when redis get fails and caches the list for five minutes', async () => {
     mockGet.mockRejectedValue(new Error('ECONNREFUSED'));
-    mockList.mockResolvedValue([{ ip: '1.1.1.1' }]);
+    mockList.mockResolvedValue([
+      { ip: '1.1.1.1', visible: true, ownIP: false, teamIP: false },
+      { ip: '2.2.2.2', visible: false, ownIP: true, teamIP: false },
+    ]);
     mockSetEx.mockResolvedValue('OK');
 
     await expect(getBlogFilters('blog-1')).resolves.toEqual(['1.1.1.1']);
     expect(mockSetEx).toHaveBeenCalledWith(
       'blog:blog-1:ip_filters',
       300,
-      JSON.stringify(['1.1.1.1'])
+      JSON.stringify([
+        { ip: '1.1.1.1', visible: true, ownIP: false, teamIP: false },
+        { ip: '2.2.2.2', visible: false, ownIP: true, teamIP: false },
+      ])
     );
+  });
+
+  test('includes own and team IPs only when blog flags allow', async () => {
+    mockGet.mockResolvedValue(null);
+    mockList.mockResolvedValue([
+      { ip: '1.1.1.1', visible: true, ownIP: false, teamIP: false },
+      { ip: '2.2.2.2', visible: false, ownIP: true, teamIP: false },
+      { ip: '3.3.3.3', visible: false, ownIP: false, teamIP: true },
+    ]);
+    mockSetEx.mockResolvedValue('OK');
+
+    await expect(
+      getBlogFilters('blog-1', { filterOwnIP: true, filterTeamIP: false })
+    ).resolves.toEqual(['1.1.1.1', '2.2.2.2']);
   });
 
   test('returns a cached ip list without querying postgres', async () => {

@@ -24,7 +24,7 @@ export default async function getBlogHasClickTracking(
       return false;
     }
     const user: any = await db('users')
-      .select('trialDays', 'plan')
+      .select('trialDays', 'plan', 'trialEndsAt')
       .where('id', blog.user)
       .first();
     if (!user?.plan) {
@@ -34,12 +34,10 @@ export default async function getBlogHasClickTracking(
       return false;
     }
     const plan: any = await db('plans').where('id', user.plan).first();
-    const daysFromFirstVisit = blog.firstVisit
-      ? moment().diff(moment(blog.firstVisit), 'days')
-      : 0;
-    const trialDaysLeft = user.trialDays - daysFromFirstVisit;
-    const isFreeTrial = !blog.firstVisit || trialDaysLeft >= 0;
-    const output = isFreeTrial || plan?.hasClicks === true;
+    const isOnTrial = !!(
+      user.trialEndsAt && moment().isBefore(moment(user.trialEndsAt), 'hours')
+    );
+    const output = isOnTrial || plan?.hasClicks === true;
     writeCache(key, EXPIRATION_SECONDS, JSON.stringify(output));
     return output;
   } catch (error) {

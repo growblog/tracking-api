@@ -1,5 +1,6 @@
 import TrackingViewQueue from '../../sources/queues/TrackingViewQueue';
 import enqueueWithRetry from '../../sources/queues/enqueueWithRetry';
+import requireEnqueueResult from '../../sources/queues/requireEnqueueResult';
 
 export default async function pushToQueue(input): Promise<any> {
   const item = {
@@ -12,8 +13,12 @@ export default async function pushToQueue(input): Promise<any> {
     removeOnComplete: true,
     removeOnFail: 2,
   };
-  return enqueueWithRetry(() => TrackingViewQueue.add(jobId, item, options), {
-    label: 'views.pushToQueue',
-    input,
-  });
+  const result = await enqueueWithRetry(
+    () => TrackingViewQueue.add(jobId, item, options),
+    {
+      label: 'views.pushToQueue',
+      input,
+    }
+  );
+  return requireEnqueueResult(result, 'views.pushToQueue');
 }

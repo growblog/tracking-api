@@ -13,29 +13,45 @@ export default function (fastify: FastifyInstance) {
       const queryParams = req.query as any;
       const { blogId } = urlParams;
       const { l: target, t: title, a: text, i: image } = queryParams;
-      const origin = req.headers['referer'] || '';
-      const useragent = req.headers['user-agent'] || '';
+      const origin = headerValue(req.headers['referer']);
+      const requestOrigin = headerValue(req.headers['origin']);
+      const useragent = headerValue(req.headers['user-agent']);
       const ip = req.ip;
       const isValid =
         blogId &&
-        origin &&
+        (origin || requestOrigin) &&
         target &&
         (title || text || image) &&
         useragent &&
         ip;
       if (isValid) {
-        await trackClick(
-          blogId,
-          origin,
-          target,
-          title,
-          text,
-          image,
-          useragent,
-          ip
-        );
+        try {
+          await trackClick(
+            blogId,
+            origin,
+            target,
+            title,
+            text,
+            image,
+            useragent,
+            ip,
+            requestOrigin
+          );
+        } catch (error: any) {
+          if (error?.statusCode === 503) {
+            return res.code(503).send();
+          }
+          throw error;
+        }
       }
       return res.code(200).send();
     },
   });
+}
+
+function headerValue(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) {
+    return value[0] || '';
+  }
+  return value || '';
 }

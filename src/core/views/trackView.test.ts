@@ -296,10 +296,40 @@ describe('core/views/trackView', () => {
     expect(pushToQueueSpy).toHaveBeenCalled();
   });
 
-  test('should track the view when Referer is missing', async () => {
-    const output = await trackWithReferer('example.com', '');
-    expect(output).toHaveProperty('id');
-    expect(pushToQueueSpy).toHaveBeenCalled();
+  test('should not track when Referer and Origin are missing for a configured domain', async () => {
+    await expect(trackWithReferer('example.com', '')).rejects.toMatchObject({
+      message: 'INVALID_REFERER',
+      statusCode: 400,
+    });
+    expect(pushToQueueSpy).not.toHaveBeenCalled();
+  });
+
+  test('should return 503 when the view queue is unavailable', async () => {
+    getBlogFiltersSpy.mockReturnValue(Promise.resolve([]));
+    getBlogForVisitsSpy.mockReturnValue(
+      Promise.resolve({ enableClient: true, domain: 'example.com' })
+    );
+    getBlogHasClickTrackingSpy.mockReturnValue(Promise.resolve(false));
+    pushToQueueSpy.mockImplementation(() => {
+      const error: any = new Error('QUEUE_UNAVAILABLE');
+      error.statusCode = 503;
+      return Promise.reject(error);
+    });
+    await expect(
+      trackView(
+        'test',
+        '/',
+        'https://example.com/',
+        '',
+        '',
+        'Mozilla/5.0 (platform; rv:geckoversion) Gecko/geckotrail Firefox/firefoxversion',
+        '12.34.56.78',
+        {}
+      )
+    ).rejects.toMatchObject({
+      message: 'QUEUE_UNAVAILABLE',
+      statusCode: 503,
+    });
   });
 
   test('should track the view when Referer is missing but Origin matches', async () => {

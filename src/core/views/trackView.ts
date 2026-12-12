@@ -34,8 +34,7 @@ export default async function trackView(
     error.statusCode = 202;
     throw error;
   }
-  const [ipFilters, blog, blogHasClickTracking] = await Promise.all([
-    getBlogFilters(blogId),
+  const [blog, blogHasClickTracking] = await Promise.all([
     getBlogForVisits(blogId),
     getBlogHasClickTracking(blogId),
   ]);
@@ -45,6 +44,7 @@ export default async function trackView(
     error.description = `Blog Id = ${blogId} not found, please check your tracking code`;
     throw error;
   }
+  const ipFilters = await getBlogFilters(blogId, blog);
   const slug = getSlug(blog, path, true, true);
   if (isPreview(slug)) {
     const error: any = new Error('IS_PREVIEW');

@@ -82,7 +82,10 @@ describe('views.pushToQueue', () => {
       );
 
     const startedAt = Date.now();
-    await expect(pushToQueue(sampleInput)).resolves.toBeUndefined();
+    await expect(pushToQueue(sampleInput)).rejects.toMatchObject({
+      message: 'QUEUE_UNAVAILABLE',
+      statusCode: 503,
+    });
     expect(Date.now() - startedAt).toBeLessThan(1_000);
     expect(TrackingViewQueue.add).toHaveBeenCalledTimes(3);
     expect(getDiscardedCount('views.pushToQueue')).toBe(1);

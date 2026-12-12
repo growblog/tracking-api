@@ -8,17 +8,13 @@ export default function isAllowedReferer(
     return true;
   }
   const refererHost = referer ? canonicalHost(referer) : null;
+  const originHost =
+    origin && String(origin).trim() ? canonicalHost(origin) : null;
+  if (!refererHost && !originHost) {
+    return false;
+  }
   if (!refererHost) {
-    // Missing Referer is common with no-referrer / privacy tools — accept the visit.
-    // When Origin is present, validate that instead.
-    if (!origin) {
-      return true;
-    }
-    const originHost = canonicalHost(origin);
-    if (!originHost) {
-      return true;
-    }
-    return isAllowedHost(domain, newDomain, originHost);
+    return isAllowedHost(domain, newDomain, originHost!);
   }
   return isAllowedHost(domain, newDomain, refererHost);
 }
