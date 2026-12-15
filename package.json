@@ -1,6 +1,6 @@
 {
   "name": "tracking-api",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "",
   "scripts": {
     "build": "rm -rf build && tsc",
