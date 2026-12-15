@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import turboGeoip from 'turbo-geoip-country';
-import libIP from 'ipaddr.js';
+import isPrivateIp from '../../lib/isPrivateIp';
 import pushToQueue from '../../services/views/pushToQueue';
 import isBot from '../../services/views/isBot';
 import getBlogFilters from '../../services/blogs/getBlogFilters';
@@ -44,7 +44,7 @@ export default async function trackView(
     error.description = `Blog Id = ${blogId} not found, please check your tracking code`;
     throw error;
   }
-  const ipFilters = await getBlogFilters(blogId, blog);
+  const ipFilters = await getBlogFilters(blog.id, blog);
   const slug = getSlug(blog, path, true, true);
   if (isPreview(slug)) {
     const error: any = new Error('IS_PREVIEW');
@@ -71,7 +71,7 @@ export default async function trackView(
     error.description = `Not allowed to track from ${requestReferer || requestOrigin || 'unknown origin'}`;
     throw error;
   }
-  const isPrivateIP = libIP.parse(userIp).range() === 'private';
+  const isPrivateIP = isPrivateIp(userIp);
   const blockIP = !isPrivateIP && ipFilters.includes(userIp);
   if (blockIP) {
     const error: any = new Error('BLOCKED_IP');

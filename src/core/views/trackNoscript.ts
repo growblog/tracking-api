@@ -22,10 +22,7 @@ export default async function trackNoscript(
   if (isUseragentBot) {
     return false;
   }
-  const [ipFilters, blog] = await Promise.all([
-    getBlogFilters(blogId),
-    getBlogForVisits(blogId),
-  ]);
+  const blog = await getBlogForVisits(blogId);
   if (!blog) {
     return false;
   }
@@ -36,6 +33,8 @@ export default async function trackNoscript(
   if (!isAllowedReferer(blog.domain, blog.newDomain, path)) {
     return false;
   }
+  // blogId may be a trackingId; blog_filters is keyed by blogs.id.
+  const ipFilters = await getBlogFilters(blog.id);
   const isIpBlocked = userIp && ipFilters?.includes(userIp);
   if (isIpBlocked) {
     return false;

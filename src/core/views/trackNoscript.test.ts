@@ -165,4 +165,25 @@ describe('core/views/trackNoscript', () => {
     expect(output).toEqual(false);
     expect(pushToNoscriptQueueSpy).not.toHaveBeenCalled();
   });
+
+  test('applies IP filters by blogs.id when called with a trackingId', async () => {
+    const requestIp = '12.34.56.78';
+    getBlogForVisitsSpy.mockReturnValue(
+      Promise.resolve({ id: 'blog-id', enableClient: true })
+    );
+    getBlogFiltersSpy.mockImplementation((id: string) =>
+      Promise.resolve(id === 'blog-id' ? [requestIp] : [])
+    );
+    const useragent =
+      'Mozilla/5.0 (platform; rv:geckoversion) Gecko/geckotrail Firefox/firefoxversion';
+    const output = await trackNoscript(
+      'tracking-id',
+      '/',
+      useragent,
+      undefined,
+      requestIp
+    );
+    expect(output).toEqual(false);
+    expect(getBlogFiltersSpy).toHaveBeenCalledWith('blog-id');
+  });
 });

@@ -54,4 +54,34 @@ describe('GET /v2/clicks/{blogId}', () => {
     expect(response.body).toEqual('');
     expect(pushToQueueSpy).not.toHaveBeenCalled();
   });
+
+  test('applies IP filters by blogs.id when called with a trackingId', async () => {
+    const requestIp = '12.34.56.78';
+    getBlogForVisitsSpy.mockResolvedValue({
+      id: 'blog-id',
+      enableClient: true,
+      domain: 'test.com',
+    });
+    getBlogHasClickTrackingSpy.mockResolvedValue(true);
+    getBlogFiltersSpy.mockImplementation((id: string) =>
+      Promise.resolve(id === 'blog-id' ? [requestIp] : [])
+    );
+    pushToQueueSpy.mockClear();
+    const response = await api.inject({
+      method: 'GET',
+      url: '/v2/clicks/tracking-id?l=https://test.com/a&a=test',
+      remoteAddress: requestIp,
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (platform; rv:geckoversion) Gecko/geckotrail Firefox/firefoxversion',
+        Referer: 'https://test.com/post',
+      },
+    });
+    expect(response.statusCode).toEqual(200);
+    expect(getBlogFiltersSpy).toHaveBeenCalledWith(
+      'blog-id',
+      expect.objectContaining({ id: 'blog-id' })
+    );
+    expect(pushToQueueSpy).not.toHaveBeenCalled();
+  });
 });

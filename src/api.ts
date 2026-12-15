@@ -21,7 +21,10 @@ if (importDotenv) {
 export default async function build() {
   const options: FastifyHttpOptions<any> = {
     logger: LOGGING_CONFIG.loggerOptions,
-    trustProxy: true,
+    // Trust only proxies inside our network (the ALB has a VPC address). `true`
+    // took the left-most X-Forwarded-For entry, which the visitor controls, so IP
+    // filters and unique visitors could be spoofed.
+    trustProxy: process.env.TRUST_PROXY || 'loopback,linklocal,uniquelocal',
   };
   if (LOGGING_CONFIG.disableRequestLogging) {
     options.logController = new LogController({

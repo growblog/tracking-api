@@ -16,7 +16,7 @@ export default async function getBlogHasClickTracking(
   }
   try {
     const blog: any = await db('blogs')
-      .select('user', 'firstVisit')
+      .select('user')
       .where('id', blogId)
       .orWhere('trackingId', blogId)
       .first();
@@ -24,7 +24,7 @@ export default async function getBlogHasClickTracking(
       return false;
     }
     const user: any = await db('users')
-      .select('trialDays', 'plan', 'trialEndsAt')
+      .select('plan', 'trialEndsAt', 'subscriptionId')
       .where('id', blog.user)
       .first();
     if (!user?.plan) {
@@ -34,9 +34,7 @@ export default async function getBlogHasClickTracking(
       return false;
     }
     const plan: any = await db('plans').where('id', user.plan).first();
-    const isOnTrial = !!(
-      user.trialEndsAt && moment().isBefore(moment(user.trialEndsAt), 'hours')
-    );
+    const isOnTrial = isUserOnTrial(user);
     const output = isOnTrial || plan?.hasClicks === true;
     writeCache(key, EXPIRATION_SECONDS, JSON.stringify(output));
     return output;
@@ -44,6 +42,21 @@ export default async function getBlogHasClickTracking(
     logger.error(`getBlogHasClickTracking(${blogId}) ${formatError(error)}`);
     throw error;
   }
+}
+
+/**
+ * trialEndsAt is set by the syncer when it processes the user's first view.
+ * Until then (null, no subscription) the trial has not started yet, so treat
+ * the user as on trial, same as legacy onDashboardView.
+ */
+function isUserOnTrial(user: {
+  trialEndsAt?: Date | string | null;
+  subscriptionId?: string | null;
+}): boolean {
+  if (!user.trialEndsAt) {
+    return !user.subscriptionId;
+  }
+  return moment().isBefore(moment(user.trialEndsAt), 'hours');
 }
 
 async function readCachedFlag(key: string): Promise<boolean | null> {

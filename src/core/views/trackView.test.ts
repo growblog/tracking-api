@@ -380,4 +380,35 @@ describe('core/views/trackView', () => {
     });
     expect(pushToQueueSpy).not.toHaveBeenCalled();
   }
+
+  test('applies IP filters by blogs.id when called with a trackingId', async () => {
+    const requestIp = '12.34.56.78';
+    getBlogForVisitsSpy.mockReturnValue(
+      Promise.resolve({ id: 'blog-id', enableClient: true, domain: 'test.com' })
+    );
+    getBlogFiltersSpy.mockImplementation((id: string) =>
+      Promise.resolve(id === 'blog-id' ? [requestIp] : [])
+    );
+    getBlogHasClickTrackingSpy.mockReturnValue(Promise.resolve(false));
+    pushToQueueSpy.mockClear();
+    const useragent =
+      'Mozilla/5.0 (platform; rv:geckoversion) Gecko/geckotrail Firefox/firefoxversion';
+    await expect(
+      trackView(
+        'tracking-id',
+        '/',
+        'http://test.com',
+        '',
+        '',
+        useragent,
+        requestIp,
+        {}
+      )
+    ).rejects.toMatchObject({ message: 'BLOCKED_IP', statusCode: 202 });
+    expect(getBlogFiltersSpy).toHaveBeenCalledWith(
+      'blog-id',
+      expect.objectContaining({ id: 'blog-id' })
+    );
+    expect(pushToQueueSpy).not.toHaveBeenCalled();
+  });
 });

@@ -69,21 +69,21 @@ describe('getBlogHasClickTracking', () => {
   test('returns false when the user has no plan', async () => {
     mockGet.mockResolvedValue(null);
     mockFirst
-      .mockResolvedValueOnce({ user: 'user-1', firstVisit: null })
-      .mockResolvedValueOnce({ trialDays: 14, plan: null });
+      .mockResolvedValueOnce({ user: 'user-1' })
+      .mockResolvedValueOnce({ plan: null });
 
     await expect(getBlogHasClickTracking('blog-1')).resolves.toBe(false);
     expect(mockSetEx).not.toHaveBeenCalled();
   });
 
-  test('does not treat null firstVisit as forever trial when trialEndsAt passed', async () => {
+  test('returns false when trialEndsAt has passed and the plan has no clicks', async () => {
     mockGet.mockResolvedValue(null);
     mockFirst
-      .mockResolvedValueOnce({ user: 'user-1', firstVisit: null })
+      .mockResolvedValueOnce({ user: 'user-1' })
       .mockResolvedValueOnce({
-        trialDays: 14,
         plan: 'plan-1',
         trialEndsAt: '1999-01-01',
+        subscriptionId: null,
       })
       .mockResolvedValueOnce({ hasClicks: false });
     mockSetEx.mockResolvedValue('OK');
@@ -99,8 +99,12 @@ describe('getBlogHasClickTracking', () => {
   test('caches click tracking for two minutes', async () => {
     mockGet.mockResolvedValue(null);
     mockFirst
-      .mockResolvedValueOnce({ user: 'user-1', firstVisit: '2000-01-01' })
-      .mockResolvedValueOnce({ trialDays: 0, plan: 'plan-1' })
+      .mockResolvedValueOnce({ user: 'user-1' })
+      .mockResolvedValueOnce({
+        plan: 'plan-1',
+        trialEndsAt: '1999-01-01',
+        subscriptionId: 'sub_1',
+      })
       .mockResolvedValueOnce({ hasClicks: true });
     mockSetEx.mockResolvedValue('OK');
 
@@ -110,5 +114,50 @@ describe('getBlogHasClickTracking', () => {
       120,
       JSON.stringify(true)
     );
+  });
+
+  test('treats null trialEndsAt without subscription as trial not started yet', async () => {
+    mockGet.mockResolvedValue(null);
+    mockFirst
+      .mockResolvedValueOnce({ user: 'user-1' })
+      .mockResolvedValueOnce({
+        plan: 'plan-1',
+        trialEndsAt: null,
+        subscriptionId: null,
+      })
+      .mockResolvedValueOnce({ hasClicks: false });
+    mockSetEx.mockResolvedValue('OK');
+
+    await expect(getBlogHasClickTracking('blog-1')).resolves.toBe(true);
+  });
+
+  test('does not treat null trialEndsAt as trial when the user has a subscription', async () => {
+    mockGet.mockResolvedValue(null);
+    mockFirst
+      .mockResolvedValueOnce({ user: 'user-1' })
+      .mockResolvedValueOnce({
+        plan: 'plan-1',
+        trialEndsAt: null,
+        subscriptionId: 'sub_1',
+      })
+      .mockResolvedValueOnce({ hasClicks: false });
+    mockSetEx.mockResolvedValue('OK');
+
+    await expect(getBlogHasClickTracking('blog-1')).resolves.toBe(false);
+  });
+
+  test('returns true while trialEndsAt is in the future', async () => {
+    mockGet.mockResolvedValue(null);
+    mockFirst
+      .mockResolvedValueOnce({ user: 'user-1' })
+      .mockResolvedValueOnce({
+        plan: 'plan-1',
+        trialEndsAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+        subscriptionId: null,
+      })
+      .mockResolvedValueOnce({ hasClicks: false });
+    mockSetEx.mockResolvedValue('OK');
+
+    await expect(getBlogHasClickTracking('blog-1')).resolves.toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import libIP from 'ipaddr.js';
+import isPrivateIp from '../../lib/isPrivateIp';
 import turboGeoip from 'turbo-geoip-country';
 import pushToQueue from '../../services/clicks/pushToQueue';
 import getBlogFilters from '../../services/blogs/getBlogFilters';
@@ -40,9 +40,9 @@ export default async function trackClick(
     ) {
       return false;
     }
-    const ipFilters = await getBlogFilters(blogId, blog);
+    const ipFilters = await getBlogFilters(blog.id, blog);
     const isPrivateIP =
-      ip && libIP.parse(ip).range() === 'private';
+      isPrivateIp(ip);
     if (!isPrivateIP && ip && ipFilters.includes(ip)) {
       return false;
     }
