@@ -3,7 +3,6 @@ import formatError from '../../lib/formatError';
 import type { ProducerQueue } from './createQueue';
 import { connectSharedBullmqRedis } from './bullmqRedis';
 import TrackingClickQueue from './TrackingClickQueue';
-import TrackingErrorQueue from './TrackingErrorQueue';
 import TrackingNoscriptViewQueue from './TrackingNoscriptViewQueue';
 import TrackingViewHeartbeatQueue from './TrackingViewHeartbeatQueue';
 import TrackingViewQueue from './TrackingViewQueue';
@@ -28,7 +27,6 @@ const defaultProducerQueues: ProducerQueue[] = [
   TrackingViewHeartbeatQueue,
   TrackingNoscriptViewQueue,
   TrackingClickQueue,
-  TrackingErrorQueue,
 ];
 
 /**
