@@ -74,4 +74,26 @@ describe('POST /v3/views/{viewId}/heartbeat', () => {
     expect(response.body).toEqual('');
     expect(pushToHeartbeatQueueSpy).toHaveBeenCalled();
   });
+  test('answers 400 and tracks nothing when the request has no body', async () => {
+    pushToHeartbeatQueueSpy.mockClear();
+    const response = await api.inject({
+      method: 'POST',
+      url: '/v3/views/12345678901234/heartbeat',
+      headers: { 'User-Agent': useragent },
+    });
+    expect(response.statusCode).toEqual(400);
+    expect(pushToHeartbeatQueueSpy).not.toHaveBeenCalled();
+  });
+
+  test('answers 400 and tracks nothing for a beacon whose JSON is not an object', async () => {
+    pushToHeartbeatQueueSpy.mockClear();
+    const response = await api.inject({
+      method: 'POST',
+      url: '/v3/views/12345678901234/heartbeat',
+      headers: { 'User-Agent': useragent, 'Content-Type': 'text/plain' },
+      payload: 'null',
+    });
+    expect(response.statusCode).toEqual(400);
+    expect(pushToHeartbeatQueueSpy).not.toHaveBeenCalled();
+  });
 });

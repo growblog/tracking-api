@@ -19,6 +19,10 @@ export default function (fastify: FastifyInstance) {
           return res.code(401).send();
         }
       }
+      // No body, or a beacon whose JSON is null or a number: nothing to track.
+      if (!body || typeof body !== 'object') {
+        return res.code(400).send();
+      }
 
       let visitID: string = '';
       if (params.id) {
