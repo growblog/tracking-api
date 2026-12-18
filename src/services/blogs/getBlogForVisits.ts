@@ -4,12 +4,25 @@ import formatError from '../../lib/formatError';
 import { parseCachedJson, readCache, writeCache } from '../../sources/cache';
 
 const EXPIRATION_SECONDS = 2 * 60;
+// Deleted blogs whose tracking code is still installed send views all day:
+// remember the miss so each one does not query postgres.
+const MISSING_EXPIRATION_SECONDS = 10 * 60;
+const MISSING_MARKER = '1';
 
 export default async function getBlogForVisits(blogId: string): Promise<any> {
   const key = `blog:${blogId}:for_visits`;
-  const cached = await readOptionalJson<any>(key, 'getBlogForVisits');
+  // Own key: legacy and syncer read `for_visits` and expect a blog in it.
+  const missingKey = `blog:${blogId}:missing`;
+  // In parallel, so a hung Redis costs one read timeout, not two.
+  const [cached, missing] = await Promise.all([
+    readOptionalJson<any>(key, 'getBlogForVisits'),
+    isCachedMissing(missingKey),
+  ]);
   if (cached && cached.id) {
     return cached;
+  }
+  if (missing) {
+    return null;
   }
   try {
     const blog = await db('blogs')
@@ -28,13 +41,24 @@ export default async function getBlogForVisits(blogId: string): Promise<any> {
       .where('id', blogId)
       .orWhere('trackingId', blogId)
       .first();
-    if (blog && blog.firstVisit) {
+    if (!blog) {
+      writeCache(missingKey, MISSING_EXPIRATION_SECONDS, MISSING_MARKER);
+    } else if (blog.firstVisit) {
       writeCache(key, EXPIRATION_SECONDS, JSON.stringify(blog));
     }
     return blog;
   } catch (error) {
     logger.error(`getBlogForVisits(${blogId}) ${formatError(error)}`);
     throw error;
+  }
+}
+
+async function isCachedMissing(key: string): Promise<boolean> {
+  try {
+    return (await readCache(key)) === MISSING_MARKER;
+  } catch (error) {
+    logger.error(`getBlogForVisits cache read ${key} ${formatError(error)}`);
+    return false;
   }
 }
 

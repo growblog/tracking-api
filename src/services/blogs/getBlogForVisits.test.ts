@@ -129,4 +129,37 @@ describe('getBlogForVisits', () => {
       id: 'blog-2',
     });
   });
+
+  test('remembers a missing blog for ten minutes in its own key', async () => {
+    mockGet.mockResolvedValue(null);
+    mockFirst.mockResolvedValue(undefined);
+    mockSetEx.mockResolvedValue('OK');
+
+    await expect(getBlogForVisits('gone')).resolves.toBeUndefined();
+    expect(mockSetEx).toHaveBeenCalledTimes(1);
+    expect(mockSetEx).toHaveBeenCalledWith('blog:gone:missing', 600, '1');
+  });
+
+  test('answers a cached missing blog without querying postgres', async () => {
+    mockGet.mockImplementation(async (key: string) =>
+      key === 'blog:gone:missing' ? '1' : null
+    );
+
+    await expect(getBlogForVisits('gone')).resolves.toBeNull();
+    expect(mockFirst).not.toHaveBeenCalled();
+    expect(mockSetEx).not.toHaveBeenCalled();
+  });
+
+  test('prefers a cached blog over a stale missing marker', async () => {
+    mockGet.mockImplementation(async (key: string) =>
+      key === 'blog:blog-1:missing'
+        ? '1'
+        : JSON.stringify({ id: 'blog-1', domain: 'example.com' })
+    );
+
+    await expect(getBlogForVisits('blog-1')).resolves.toMatchObject({
+      id: 'blog-1',
+    });
+    expect(mockFirst).not.toHaveBeenCalled();
+  });
 });

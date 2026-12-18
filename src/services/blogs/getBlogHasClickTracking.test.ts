@@ -160,4 +160,18 @@ describe('getBlogHasClickTracking', () => {
 
     await expect(getBlogHasClickTracking('blog-1')).resolves.toBe(true);
   });
+
+  test('caches false for ten minutes when the blog does not exist', async () => {
+    mockGet.mockResolvedValue(null);
+    mockFirst.mockResolvedValue(undefined);
+    mockSetEx.mockResolvedValue('OK');
+
+    await expect(getBlogHasClickTracking('gone')).resolves.toBe(false);
+    expect(mockFirst).toHaveBeenCalledTimes(1);
+    expect(mockSetEx).toHaveBeenCalledWith(
+      'blog:gone:hasClickTracking',
+      600,
+      'false'
+    );
+  });
 });

@@ -5,6 +5,9 @@ import formatError from '../../lib/formatError';
 import { parseCachedJson, readCache, writeCache } from '../../sources/cache';
 
 const EXPIRATION_SECONDS = 2 * 60;
+// A deleted blog (or one with no owner) still gets views from its old
+// tracking code: cache the answer longer so it does not query postgres.
+const NO_BLOG_EXPIRATION_SECONDS = 10 * 60;
 
 export default async function getBlogHasClickTracking(
   blogId: string
@@ -21,6 +24,7 @@ export default async function getBlogHasClickTracking(
       .orWhere('trackingId', blogId)
       .first();
     if (!blog?.user) {
+      writeCache(key, NO_BLOG_EXPIRATION_SECONDS, JSON.stringify(false));
       return false;
     }
     const user: any = await db('users')
