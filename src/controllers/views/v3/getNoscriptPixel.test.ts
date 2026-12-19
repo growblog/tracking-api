@@ -12,6 +12,16 @@ beforeAll(async () => {
 
 afterAll(() => api?.close());
 
+function expectTransparentGif(response) {
+  expect(response.statusCode).toEqual(200);
+  expect(response.headers['content-type']).toEqual('image/gif');
+  expect(response.headers['cache-control']).toEqual('no-store');
+  const gif = response.rawPayload;
+  expect(gif.subarray(0, 6).toString('latin1')).toEqual('GIF89a');
+  expect([gif.readUInt16LE(6), gif.readUInt16LE(8)]).toEqual([1, 1]);
+  expect(gif[gif.length - 1]).toEqual(0x3b);
+}
+
 describe('GET /noscript/{blogId}/pixel.gif', () => {
   const getBlogForVisitsSpy = jest.spyOn(getBlogForVisits, 'default');
   const getBlogFiltersSpy = jest.spyOn(getBlogFilters, 'default');
@@ -27,8 +37,7 @@ describe('GET /noscript/{blogId}/pixel.gif', () => {
         'User-Agent': useragent,
       },
     });
-    expect(response.statusCode).toEqual(200);
-    expect(response.body).toEqual('');
+    expectTransparentGif(response);
     expect(pushToNoscriptQueueSpy).not.toHaveBeenCalled();
   });
 
@@ -40,8 +49,7 @@ describe('GET /noscript/{blogId}/pixel.gif', () => {
         'User-Agent': 'Bot Test',
       },
     });
-    expect(response.statusCode).toEqual(200);
-    expect(response.body).toEqual('');
+    expectTransparentGif(response);
     expect(pushToNoscriptQueueSpy).not.toHaveBeenCalled();
   });
 
@@ -62,8 +70,7 @@ describe('GET /noscript/{blogId}/pixel.gif', () => {
         Referer: 'https://test.com/valid-url',
       },
     });
-    expect(response.statusCode).toEqual(200);
-    expect(response.body).toEqual('');
+    expectTransparentGif(response);
     expect(pushToNoscriptQueueSpy).toHaveBeenCalled();
   });
 });
