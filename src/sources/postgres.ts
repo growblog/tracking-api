@@ -1,6 +1,7 @@
 import knex from 'knex';
+import getPostgresConnection from './postgresConnection';
 
-const connection = process.env.SQLDB_URL;
+const connection = getPostgresConnection(process.env.SQLDB_URL);
 const config = {
   client: 'postgres',
   connection,
