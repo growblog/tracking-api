@@ -1,5 +1,7 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import trackHeartbeat from '../../../core/views/trackHeartbeat';
+import formatError from '../../../lib/formatError';
+import logger from '../../../sources/logger';
 
 export default function (fastify: FastifyInstance) {
   fastify.route({
@@ -35,7 +37,9 @@ export default function (fastify: FastifyInstance) {
       const event = body.B;
       const scrollPercent = body.D ? parseInt(body.D, 10) : undefined;
       const useragent = req.headers['user-agent'];
-      trackHeartbeat(visitID, time, event, useragent, scrollPercent).then().catch();
+      trackHeartbeat(visitID, time, event, useragent, scrollPercent).catch((error) => {
+        logger.error(`POST /v3/views/${visitID}/heartbeat ${formatError(error)}`);
+      });
       return res.code(200).send();
     },
   });

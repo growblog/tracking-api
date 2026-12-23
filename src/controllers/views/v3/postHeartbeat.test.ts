@@ -2,6 +2,7 @@ import { jest } from '@jest/globals';
 import FormData from 'form-data';
 import build from '../../../api';
 import * as pushToHeartbeatQueue from '../../../services/views/pushToHeartbeatQueue';
+import logger from '../../../sources/logger';
 
 let api;
 beforeAll(async () => {
@@ -95,5 +96,30 @@ describe('POST /v3/views/{viewId}/heartbeat', () => {
     });
     expect(response.statusCode).toEqual(400);
     expect(pushToHeartbeatQueueSpy).not.toHaveBeenCalled();
+  });
+
+  test('logs the error and still answers 200 when the queue is down', async () => {
+    const unhandled = jest.fn();
+    process.on('unhandledRejection', unhandled);
+    const loggerSpy = jest.spyOn(logger, 'error').mockImplementation(() => logger);
+    pushToHeartbeatQueueSpy.mockImplementation(() =>
+      Promise.reject(new Error('Redis is down'))
+    );
+
+    const response = await api.inject({
+      method: 'POST',
+      url: '/v3/views/12345678901234/heartbeat',
+      headers: { 'User-Agent': useragent },
+      payload: { A: '2', B: 'pagehide' },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(response.statusCode).toEqual(200);
+    expect(loggerSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Redis is down')
+    );
+    expect(unhandled).not.toHaveBeenCalled();
+    process.off('unhandledRejection', unhandled);
+    loggerSpy.mockRestore();
   });
 });
