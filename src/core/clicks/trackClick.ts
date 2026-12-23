@@ -11,7 +11,7 @@ import formatError from '../../lib/formatError';
 export default async function trackClick(
   blogId: string,
   origin: string,
-  target: string,
+  target: string | undefined,
   title: string,
   text: string,
   image: string,

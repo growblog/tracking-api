@@ -44,6 +44,31 @@ describe('GET /v2/clicks/{blogId}', () => {
     expect(pushToQueueSpy).toHaveBeenCalled();
   });
 
+  test.each([
+    ['an image outside a link', 'i=https://test.com/a.png', true],
+    ['a text outside a link', 'a=test', false],
+    ['a link without text or image', 'l=https://test.com/a', false],
+  ])('a click on %s', async (_name, query, isTracked) => {
+    pushToQueueSpy.mockClear();
+    const response = await api.inject({
+      method: 'GET',
+      url: `/v2/clicks/test?${query}`,
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (platform; rv:geckoversion) Gecko/geckotrail Firefox/firefoxversion',
+        Referer: 'https://test.com/post',
+      },
+    });
+    expect(response.statusCode).toEqual(200);
+    expect(pushToQueueSpy).toHaveBeenCalledTimes(isTracked ? 1 : 0);
+    if (isTracked) {
+      expect(pushToQueueSpy.mock.calls[0][0]).toMatchObject({
+        target: undefined,
+        image: 'https://test.com/a.png',
+      });
+    }
+  });
+
   test('should not track the click when params are missing', async () => {
     pushToQueueSpy.mockClear();
     const response = await api.inject({

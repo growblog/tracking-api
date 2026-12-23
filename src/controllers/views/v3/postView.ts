@@ -14,6 +14,10 @@ export default function (fastify: FastifyInstance) {
       const params = req.params as any;
       const body = req.body as any;
       const { blogId } = params;
+      // No body, or a JSON that is null, a text or a list: there is no visit in it.
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return res.code(400).send('INVALID_BODY');
+      }
       const useragent = headerValue(req.headers['user-agent']);
       const requestReferer = headerValue(req.headers['referer']);
       const requestOrigin = headerValue(req.headers['origin']);

@@ -184,6 +184,28 @@ describe('core/views/trackNoscript', () => {
       requestIp
     );
     expect(output).toEqual(false);
-    expect(getBlogFiltersSpy).toHaveBeenCalledWith('blog-id');
+    expect(getBlogFiltersSpy).toHaveBeenCalledWith(
+      'blog-id',
+      expect.objectContaining({ id: 'blog-id' })
+    );
+  });
+
+  test('should not track the noscript view of the own or team IP of the blog', async () => {
+    const blog = { id: 'b1', enableClient: true, domain: 'test.com', filterOwnIP: true, filterTeamIP: true };
+    getBlogForVisitsSpy.mockResolvedValue(blog);
+    // Like the real one: those IPs are only active with the switches of the blog.
+    getBlogFiltersSpy.mockImplementation(async (_id, flags) => [
+      ...(flags?.filterOwnIP ? ['203.0.113.8'] : []),
+      ...(flags?.filterTeamIP ? ['203.0.113.9'] : []),
+    ]);
+    pushToNoscriptQueueSpy.mockClear();
+    pushToNoscriptQueueSpy.mockResolvedValue(true as any);
+    const visit = (ip: string) => trackNoscript('b1', 'https://test.com/post/', 'Mozilla/5.0 Firefox/140', 'en', ip);
+
+    expect(await visit('203.0.113.8')).toBe(false);
+    expect(await visit('203.0.113.9')).toBe(false);
+    expect(pushToNoscriptQueueSpy).not.toHaveBeenCalled();
+    await visit('203.0.113.10');
+    expect(pushToNoscriptQueueSpy).toHaveBeenCalledTimes(1);
   });
 });

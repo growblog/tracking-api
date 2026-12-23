@@ -20,7 +20,8 @@ export default function (fastify: FastifyInstance) {
       const isValid =
         blogId &&
         (origin || requestOrigin) &&
-        target &&
+        // An image outside a link has no target.
+        (target || image) &&
         (title || text || image) &&
         useragent &&
         ip;

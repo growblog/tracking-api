@@ -82,7 +82,7 @@ export default async function trackView(
   const viewId = uuidv4();
   const country = turboGeoip.getCountry(userIp);
   const url = path || requestReferer;
-  const visitorHash = generateVisitorHash(blogId, userIp, useragent || '');
+  const visitorHash = await generateVisitorHash(blogId, userIp, useragent || '');
   const queueParams = {
     blogId,
     viewId,

@@ -39,6 +39,29 @@ describe('POST /v3/views/{blogId}', () => {
     expect(pushToQueueSpy).not.toHaveBeenCalled();
   });
 
+  test.each([
+    ['nothing', undefined, undefined],
+    ['null', 'null', 'application/json'],
+    ['a text in JSON', '"hello"', 'application/json'],
+    ['a list', '[1]', 'application/json'],
+    ['plain text', 'hello', 'text/plain'],
+  ])('should answer 400 to a request with %s', async (_name, payload, type) => {
+    const errorSpy = jest.spyOn(logger, 'error');
+    const response = await api.inject({
+      method: 'POST',
+      url: '/v3/views/test',
+      headers: {
+        'User-Agent': useragent,
+        ...(type ? { 'Content-Type': type } : {}),
+      },
+      payload,
+    });
+    expect(response.statusCode).toEqual(400);
+    expect(pushToQueueSpy).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
   test('should not track the view if the useragent is a bot', async () => {
     const response = await api.inject({
       method: 'POST',

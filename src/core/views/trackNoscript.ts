@@ -34,7 +34,7 @@ export default async function trackNoscript(
     return false;
   }
   // blogId may be a trackingId; blog_filters is keyed by blogs.id.
-  const ipFilters = await getBlogFilters(blog.id);
+  const ipFilters = await getBlogFilters(blog.id, blog);
   const isIpBlocked = userIp && ipFilters?.includes(userIp);
   if (isIpBlocked) {
     return false;
