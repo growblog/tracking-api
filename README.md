@@ -9,10 +9,10 @@ This is the [Growblog.io](https://growblog.io) Tracking API that receives the tr
 ## Tests 🧪
 
 ```
-Test Suites: 25 passed, 25 total
-Tests:       147 passed, 147 total
+Test Suites: 28 passed, 28 total
+Tests:       199 passed, 199 total
 Snapshots:   0 total
-Time:        5.845 s
+Time:        3.878 s
 ```
 
 ## Dependencies 📦
@@ -22,25 +22,25 @@ Time:        5.845 s
 | Dependency          | Size    | Version |
 -------------------------------------------------
 | turbo-geoip-country | 21.6 MB | 26.10.0 |
-| newrelic            | 4.9 MB  | 14.12.0 |
+| newrelic            | 4.9 MB  | 14.13.0 |
 | moment              | 4.3 MB  | 2.31.0  |
-| bullmq              | 3.4 MB  | 6.7.4   |
+| bullmq              | 3.5 MB  | 6.7.12  |
 | fastify             | 2.9 MB  | 5.12.8  |
 | knex                | 0.94 MB | 3.3.0   |
 | ioredis             | 0.82 MB | 5.11.1  |
 | pino-pretty         | 0.39 MB | 13.2.0  |
 | redis               | 0.29 MB | 6.3.1   |
 | winston             | 0.26 MB | 3.19.0  |
-| @fastify/cors       | 0.12 MB | 11.4.1  |
+| @fastify/cors       | 0.12 MB | 11.4.3  |
 | pg                  | 0.11 MB | 8.23.1  |
-| fast-glob           | 0.11 MB | 3.3.3   |
+| fast-glob           | 0.10 MB | 3.3.3   |
 | @fastify/helmet     | 0.07 MB | 13.2.0  |
 | uuid                | 0.06 MB | 14.0.3  |
 | ipaddr.js           | 0.06 MB | 2.5.0   |
 | isbot               | 0.05 MB | 5.2.3   |
-| fastify-plugin      | 0.04 MB | 6.0.1   |
 | fastify-no-icon     | 0.04 MB | 7.0.0   |
+| fastify-plugin      | 0.04 MB | 6.0.1   |
 | @fastify/formbody   | 0.02 MB | 9.0.1   |
 -------------------------------------------------
-Total size (top-level): 40.4 MB
+Total size (top-level): 40.5 MB
 ```
