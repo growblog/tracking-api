@@ -10,6 +10,7 @@ import getSlug from './getSlug';
 import isPreview from './isPreview';
 import generateVisitorHash from './generateVisitorHash';
 import isAllowedReferer from './isAllowedReferer';
+import logRejectedOrigin from './logRejectedOrigin';
 
 export default async function trackView(
   blogId: string,
@@ -66,6 +67,7 @@ export default async function trackView(
       requestOrigin
     )
   ) {
+    logRejectedOrigin(blog.id, blog.domain, requestReferer || requestOrigin);
     const error: any = new Error('INVALID_REFERER');
     error.statusCode = 400;
     error.description = `Not allowed to track from ${requestReferer || requestOrigin || 'unknown origin'}`;

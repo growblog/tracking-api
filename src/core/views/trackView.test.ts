@@ -3,6 +3,7 @@ import * as pushToQueue from '../../services/views/pushToQueue';
 import * as getBlogForVisits from '../../services/blogs/getBlogForVisits';
 import * as getBlogFilters from '../../services/blogs/getBlogFilters';
 import * as getBlogHasClickTracking from '../../services/blogs/getBlogHasClickTracking';
+import logger from '../../sources/logger';
 import trackView from './trackView';
 
 describe('core/views/trackView', () => {
@@ -294,6 +295,19 @@ describe('core/views/trackView', () => {
     );
     expect(output).toHaveProperty('id');
     expect(pushToQueueSpy).toHaveBeenCalled();
+  });
+
+  test('should log the host of a rejected view, not its page', async () => {
+    const warn = jest.spyOn(logger, 'warn').mockImplementation(() => logger);
+    await expectInvalidReferer(
+      'moved-example.com',
+      'https://new-home.com/secret-page?token=1'
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toMatch(
+      /^INVALID_REFERER blog=.* domain=moved-example\.com from=new-home\.com$/
+    );
+    warn.mockRestore();
   });
 
   test('should not track when Referer and Origin are missing for a configured domain', async () => {
